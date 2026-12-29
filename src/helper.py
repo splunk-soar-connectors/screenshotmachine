@@ -34,7 +34,6 @@ from .consts import (
     VALID_MAX_SCREENSHOT_SIZE_MSG,
 )
 
-
 logger = getLogger()
 
 

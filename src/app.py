@@ -21,7 +21,6 @@ from soar_sdk.logging import getLogger
 from .consts import DEFAULT_CACHE_LIMIT, DEFAULT_MAX_SCREENSHOT_SIZE_MB
 from .helper import check_connectivity
 
-
 logger = getLogger()
 
 
@@ -73,7 +72,6 @@ def test_connectivity(soar: SOARClient, asset: Asset) -> None:
 
 # Importing the module registers its action with the app.
 from .actions import get_screenshot  # noqa: F401
-
 
 if __name__ == "__main__":
     app.cli()

@@ -34,7 +34,8 @@ from src.actions.get_screenshot import (
     get_screenshot,
     render_screenshots,
 )
-from src.app import Asset, app, test_connectivity as connectivity_action
+from src.app import Asset, app
+from src.app import test_connectivity as connectivity_action
 from src.consts import (
     DEFAULT_REQUEST_TIMEOUT,
     SCREENSHOT_TOO_LARGE_MSG,
