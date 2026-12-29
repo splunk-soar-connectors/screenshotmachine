@@ -34,7 +34,10 @@ def screenshot_metadata(name):
 
 
 def app_run(*results):
-    return ({"total_objects": len(results), "total_objects_successful": len(results)}, list(results))
+    return (
+        {"total_objects": len(results), "total_objects_successful": len(results)},
+        list(results),
+    )
 
 
 def test_sdk_output_renders_file_info_and_escapes_filename(view_context):

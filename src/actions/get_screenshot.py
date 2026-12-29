@@ -20,7 +20,13 @@ from soar_sdk.params import Param, Params
 
 from ..app import Asset, app
 from ..consts import SSMACHINE_DEFAULT_DELAY, SSMACHINE_DEFAULT_DIMENSION
-from ..helper import download_screenshot, permalink, remove_temporary_file, secret_hash, validate_configuration
+from ..helper import (
+    download_screenshot,
+    permalink,
+    remove_temporary_file,
+    secret_hash,
+    validate_configuration,
+)
 
 
 class GetScreenshotParams(Params):
@@ -30,7 +36,9 @@ class GetScreenshotParams(Params):
         default=SSMACHINE_DEFAULT_DIMENSION,
         required=False,
     )
-    filename: str | None = Param(description="The filename for storing the screenshot in the Vault", required=False)
+    filename: str | None = Param(
+        description="The filename for storing the screenshot in the Vault", required=False
+    )
     delay: str = Param(
         description="Based on delay value(in seconds) capturing engine should wait before the screenshot is created, (Default: 200)",
         default=SSMACHINE_DEFAULT_DELAY,
@@ -41,12 +49,20 @@ class GetScreenshotParams(Params):
 class ScreenshotOutput(PermissiveActionOutput):
     # These fields mirror the summary so the SDK view can render vault metadata.
     # PermissiveActionOutput also retains undeclared response fields during serialization.
-    file_name: str = OutputField(alias="name", cef_types=["url"], example_values=["https://www.testurl.com_screenshot.jpg"])
+    file_name: str = OutputField(
+        alias="name", cef_types=["url"], example_values=["https://www.testurl.com_screenshot.jpg"]
+    )
     permalink: str | None = OutputField(cef_types=["url"])
     size: int = OutputField(example_values=[48692])
     vault_file_id: int = OutputField(example_values=[123])
-    vault_file_path: str = OutputField(example_values=["/opt/phantom/vault/02/5a/025a0aed68c79a9dc14fa11654ed9a21d521f79e"])
-    vault_id: str = OutputField(cef_types=["vault id", "sha1"], example_values=["025a0aed68c79a9dc14fa11654ed9a21d521f79e"])
+    vault_file_path: str = OutputField(
+        example_values=["/opt/phantom/vault/02/5a/025a0aed68c79a9dc14fa11654ed9a21d521f79e"]
+    )
+    vault_id: str = OutputField(
+        # The vault ID is an example for the response schema.
+        cef_types=["vault id", "sha1"],
+        example_values=["025a0aed68c79a9dc14fa11654ed9a21d521f79e"],  # pragma: allowlist secret
+    )
 
 
 @app.view_handler(template="display_scrshot.html")
@@ -97,7 +113,9 @@ def get_screenshot(params: GetScreenshotParams, soar: SOARClient, asset: Asset) 
         raise ActionFailure(f"Error adding file to the vault, Error: {error}") from None
     finally:
         remove_temporary_file(file_path)
-    attachments = soar.vault.get_attachment(container_id=soar.get_executing_container_id(), vault_id=vault_id)
+    attachments = soar.vault.get_attachment(
+        container_id=soar.get_executing_container_id(), vault_id=vault_id
+    )
     if not attachments:
         raise ActionFailure("Could not find meta information of the downloaded screenshot's Vault")
     attachment = attachments[0]

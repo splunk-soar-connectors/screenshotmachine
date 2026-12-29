@@ -26,8 +26,15 @@ logger = getLogger()
 
 
 class Asset(BaseAsset):
-    ssmachine_key: str = AssetField(description="API Key", sensitive=True, category=FieldCategory.CONNECTIVITY)
-    ssmachine_hash: str | None = AssetField(description="API Secret Phrase", sensitive=True, required=False, category=FieldCategory.CONNECTIVITY)
+    ssmachine_key: str = AssetField(
+        description="API Key", sensitive=True, category=FieldCategory.CONNECTIVITY
+    )
+    ssmachine_hash: str | None = AssetField(
+        description="API Secret Phrase",
+        sensitive=True,
+        required=False,
+        category=FieldCategory.CONNECTIVITY,
+    )
     cache_limit: float = AssetField(
         description="Cache Limit (how old cached images are accepted (in days), Default: 0, Allowed range: 0 to 14)",
         default=DEFAULT_CACHE_LIMIT,

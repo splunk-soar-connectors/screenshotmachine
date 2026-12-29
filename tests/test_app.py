@@ -28,7 +28,12 @@ from soar_sdk.action_results import ActionResult
 from soar_sdk.cli.manifests.serializers import OutputsSerializer
 from soar_sdk.exceptions import ActionFailure
 
-from src.actions.get_screenshot import GetScreenshotParams, ScreenshotOutput, get_screenshot, render_screenshots
+from src.actions.get_screenshot import (
+    GetScreenshotParams,
+    ScreenshotOutput,
+    get_screenshot,
+    render_screenshots,
+)
 from src.app import Asset, app, test_connectivity as connectivity_action
 from src.consts import (
     DEFAULT_REQUEST_TIMEOUT,
@@ -37,7 +42,13 @@ from src.consts import (
     VALID_CACHE_LIMIT_MSG,
     VALID_MAX_SCREENSHOT_SIZE_MSG,
 )
-from src.helper import check_connectivity, download_screenshot, permalink, secret_hash, validate_configuration
+from src.helper import (
+    check_connectivity,
+    download_screenshot,
+    permalink,
+    secret_hash,
+    validate_configuration,
+)
 
 
 @pytest.fixture
@@ -47,7 +58,9 @@ def asset():
 
 @pytest.fixture
 def response():
-    result = Mock(status_code=200, headers={"Content-Type": "image/jpeg"}, content=b"image", text="")
+    result = Mock(
+        status_code=200, headers={"Content-Type": "image/jpeg"}, content=b"image", text=""
+    )
     result.__enter__ = Mock(return_value=result)
     result.__exit__ = Mock(return_value=False)
     result.iter_content.return_value = [b"", b"abc", b"def"]
@@ -98,7 +111,10 @@ def test_download_size_validation(asset, size):
 
 
 def test_secret_phrase_protocol():
-    assert secret_hash("https://example.com", "phrase") == hashlib.md5(b"https://example.comphrase", usedforsecurity=False).hexdigest()
+    assert (
+        secret_hash("https://example.com", "phrase")
+        == hashlib.md5(b"https://example.comphrase", usedforsecurity=False).hexdigest()
+    )
     assert secret_hash("https://example.com", None) == ""
     assert secret_hash("https://example.com", "") == ""
 
@@ -150,7 +166,9 @@ def test_invalid_content_length_and_exact_size(asset, post, response, tmp_path):
         (200, "application/json", "does not contain an image"),
     ],
 )
-def test_download_rejects_bad_responses(asset, post, response, tmp_path, status, content_type, message):
+def test_download_rejects_bad_responses(
+    asset, post, response, tmp_path, status, content_type, message
+):
     response.status_code = status
     response.headers = {"Content-Type": content_type}
     with pytest.raises(ActionFailure, match=message):
@@ -198,8 +216,18 @@ def test_connectivity_preserves_query_auth(asset, post):
 @pytest.mark.parametrize(
     "status,headers,text,message",
     [
-        (200, {"Content-Type": "image/jpeg", "X-Screenshotmachine-Response": "invalid key"}, "", "invalid key"),
-        (200, {"Content-Type": "text/html"}, "<script>hidden</script><p>API error</p>", "API error"),
+        (
+            200,
+            {"Content-Type": "image/jpeg", "X-Screenshotmachine-Response": "invalid key"},
+            "",
+            "invalid key",
+        ),
+        (
+            200,
+            {"Content-Type": "text/html"},
+            "<script>hidden</script><p>API error</p>",
+            "API error",
+        ),
         (503, {"Content-Type": "text/plain"}, "unavailable", "status_code: 503"),
         (200, {"Content-Type": "application/json"}, "{}", "does not contain an image"),
     ],
@@ -213,7 +241,9 @@ def test_connectivity_response_errors(asset, post, response, status, headers, te
 
 
 def test_connectivity_redacts_vendor_error(asset, post, response):
-    response.headers["X-Screenshotmachine-Response"] = f"rejected {asset.ssmachine_key} {asset.ssmachine_hash}"
+    response.headers["X-Screenshotmachine-Response"] = (
+        f"rejected {asset.ssmachine_key} {asset.ssmachine_hash}"
+    )
     with pytest.raises(ActionFailure) as error:
         check_connectivity(asset)
     assert asset.ssmachine_key not in str(error.value)
@@ -221,7 +251,12 @@ def test_connectivity_redacts_vendor_error(asset, post, response):
 
 
 def test_permalink_excludes_credentials_and_cache():
-    params = {"url": "https://example.com/a?b=1", "hash": "digest", "key": "unit-test-key", "cacheLimit": 3}
+    params = {
+        "url": "https://example.com/a?b=1",
+        "hash": "digest",
+        "key": "unit-test-key",
+        "cacheLimit": 3,
+    }
     result = permalink(params)
     query = parse_qs(urlparse(result).query)
     assert query["hash"] == ["digest"]
@@ -236,14 +271,18 @@ def soar(tmp_path):
     client.get_executing_container_id.return_value = 42
     client.vault.get_vault_tmp_dir.return_value = str(tmp_path)
     client.vault.add_attachment.return_value = "unit-test-vault-id"
-    client.vault.get_attachment.return_value = [SimpleNamespace(path="/vault/image.jpg", id=123, size=6)]
+    client.vault.get_attachment.return_value = [
+        SimpleNamespace(path="/vault/image.jpg", id=123, size=6)
+    ]
     return client
 
 
 @pytest.mark.parametrize("filename,phrase", [(None, None), ("capture", "phrase")])
 def test_get_screenshot_vault_summary_and_cleanup(asset, post, soar, tmp_path, filename, phrase):
     asset.ssmachine_hash = phrase
-    output = get_screenshot.__wrapped__(GetScreenshotParams(url="https://example.com", filename=filename), soar=soar, asset=asset)
+    output = get_screenshot.__wrapped__(
+        GetScreenshotParams(url="https://example.com", filename=filename), soar=soar, asset=asset
+    )
     expected_name = "capture.jpg" if filename else "https://example.com_screenshot.jpg"
     assert output.model_dump(by_alias=True, exclude_none=True)["name"] == expected_name
     assert output.vault_id == "unit-test-vault-id"
@@ -261,7 +300,9 @@ def test_get_screenshot_vault_summary_and_cleanup(asset, post, soar, tmp_path, f
 def test_vault_failure_cleans_temp_file(asset, post, soar, tmp_path):
     soar.vault.add_attachment.side_effect = RuntimeError("vault unavailable")
     with pytest.raises(ActionFailure, match="Error adding file to the vault"):
-        get_screenshot.__wrapped__(GetScreenshotParams(url="https://example.com"), soar=soar, asset=asset)
+        get_screenshot.__wrapped__(
+            GetScreenshotParams(url="https://example.com"), soar=soar, asset=asset
+        )
     assert not list(tmp_path.iterdir())
     soar.set_summary.assert_not_called()
 
@@ -269,14 +310,18 @@ def test_vault_failure_cleans_temp_file(asset, post, soar, tmp_path):
 def test_missing_vault_metadata(asset, post, soar, tmp_path):
     soar.vault.get_attachment.return_value = []
     with pytest.raises(ActionFailure, match="Could not find meta information"):
-        get_screenshot.__wrapped__(GetScreenshotParams(url="https://example.com"), soar=soar, asset=asset)
+        get_screenshot.__wrapped__(
+            GetScreenshotParams(url="https://example.com"), soar=soar, asset=asset
+        )
     assert not list(tmp_path.iterdir())
 
 
 def test_invalid_config_prevents_download(asset, post, soar):
     asset.cache_limit = 15
     with pytest.raises(ActionFailure):
-        get_screenshot.__wrapped__(GetScreenshotParams(url="https://example.com"), soar=soar, asset=asset)
+        get_screenshot.__wrapped__(
+            GetScreenshotParams(url="https://example.com"), soar=soar, asset=asset
+        )
     post.assert_not_called()
     soar.vault.add_attachment.assert_not_called()
 
@@ -295,12 +340,18 @@ def test_extra_api_fields_survive_serialization():
     dumped = output.model_dump(by_alias=True, exclude_none=True)
     assert dumped == raw
     assert json.loads(output.model_dump_json(by_alias=True, exclude_none=True)) == raw
-    assert ScreenshotOutput.model_validate(dumped).model_dump(by_alias=True, exclude_none=True) == raw
+    assert (
+        ScreenshotOutput.model_validate(dumped).model_dump(by_alias=True, exclude_none=True) == raw
+    )
 
 
 def test_widget_renders_vault_links_and_escapes_filename():
     output = ScreenshotOutput(
-        name="<script>alert(1)</script>.jpg", size=6, vault_id="unit-test-vault-id", vault_file_id=123, vault_file_path="/vault/image.jpg"
+        name="<script>alert(1)</script>.jpg",
+        size=6,
+        vault_id="unit-test-vault-id",
+        vault_file_id=123,
+        vault_file_path="/vault/image.jpg",
     )
     result = ActionResult(True, "Screenshot downloaded successfully")
     result.add_data(output.model_dump(by_alias=True, exclude_none=True))
@@ -323,7 +374,14 @@ def test_manifest_metadata_matches_legacy_contract_except_unpopulated_data_path(
     assert set(actions) == {"test_connectivity", "get_screenshot"}
     meta = actions["get_screenshot"].meta
     original = legacy["actions"][1]
-    assert (meta.action, meta.identifier, meta.type, meta.read_only, meta.versions, meta.verbose) == (
+    assert (
+        meta.action,
+        meta.identifier,
+        meta.type,
+        meta.read_only,
+        meta.versions,
+        meta.verbose,
+    ) == (
         original["action"],
         original["identifier"],
         original["type"],
@@ -344,7 +402,12 @@ def test_manifest_metadata_matches_legacy_contract_except_unpopulated_data_path(
                 assert params[name][key] == field[key]
         assert params[name]["required"] == field.get("required", False)
         assert params[name]["primary"] == field.get("primary", False)
-    outputs = {item["data_path"]: item for item in OutputsSerializer.serialize_datapaths(meta.parameters, meta.output, meta.summary_type)}
+    outputs = {
+        item["data_path"]: item
+        for item in OutputsSerializer.serialize_datapaths(
+            meta.parameters, meta.output, meta.summary_type
+        )
+    }
     for field in original["output"]:
         # The legacy handler populated summary only; its whole-data output path was unused.
         if field["data_path"] == "action_result.data":
@@ -402,7 +465,9 @@ def test_registered_action_reports_download_failure(asset, post, response, soar,
     manager = Mock()
     monkeypatch.setattr(app, "actions_manager", manager)
     response.status_code = 401
-    assert not get_screenshot(GetScreenshotParams(url="https://example.com"), soar=soar, asset=asset)
+    assert not get_screenshot(
+        GetScreenshotParams(url="https://example.com"), soar=soar, asset=asset
+    )
     result = manager.add_result.call_args.args[0]
     assert "HTTP status 401" in result.get_message()
     soar.vault.add_attachment.assert_not_called()

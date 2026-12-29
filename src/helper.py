@@ -58,7 +58,9 @@ def validate_configuration(asset):
 
 def secret_hash(url, phrase):
     # The vendor's secret-phrase protocol requires MD5, rather than a security digest.
-    return hashlib.md5(f"{url}{phrase}".encode(), usedforsecurity=False).hexdigest() if phrase else ""
+    return (
+        hashlib.md5(f"{url}{phrase}".encode(), usedforsecurity=False).hexdigest() if phrase else ""
+    )
 
 
 def authenticated_params(asset, params):
@@ -103,7 +105,9 @@ def download_screenshot(asset, params, temp_dir):
             if custom_error:
                 raise ActionFailure(f"Screenshot Machine returned an error: {custom_error}")
             if not 200 <= response.status_code < 300:
-                raise ActionFailure(f"Screenshot Machine returned HTTP status {response.status_code}")
+                raise ActionFailure(
+                    f"Screenshot Machine returned HTTP status {response.status_code}"
+                )
             if "image" not in response.headers.get("Content-Type", "").lower():
                 raise ActionFailure("Screenshot Machine response does not contain an image")
             content_length = response.headers.get("Content-Length")
@@ -113,7 +117,9 @@ def download_screenshot(asset, params, temp_dir):
                         raise ActionFailure(SCREENSHOT_TOO_LARGE_MSG)
                 except ValueError:
                     logger.debug("Screenshot Machine returned an invalid Content-Length header")
-            with tempfile.NamedTemporaryFile(dir=temp_dir, suffix=".jpg", prefix="tmp_", delete=False) as screenshot_file:
+            with tempfile.NamedTemporaryFile(
+                dir=temp_dir, suffix=".jpg", prefix="tmp_", delete=False
+            ) as screenshot_file:
                 file_path = screenshot_file.name
                 downloaded_bytes = 0
                 for chunk in response.iter_content(chunk_size=DOWNLOAD_CHUNK_SIZE):
@@ -142,7 +148,9 @@ def permalink(params):
     public_params.pop("cacheLimit", None)
     public_params.pop("key", None)
     try:
-        request = requests.Request(method="POST", url=SSMACHINE_JSON_DOMAIN, params=public_params).prepare()
+        request = requests.Request(
+            method="POST", url=SSMACHINE_JSON_DOMAIN, params=public_params
+        ).prepare()
         return unquote(request.url)
     except Exception as error:
         logger.debug("Screenshot Machine permalink failed: %s", type(error).__name__)
@@ -155,9 +163,17 @@ def check_connectivity(asset):
     from bs4 import BeautifulSoup
 
     url = "https://www.screenshotmachine.com"
-    params, _ = authenticated_params(asset, {"url": url, "hash": secret_hash(url, asset.ssmachine_hash)})
+    params, _ = authenticated_params(
+        asset, {"url": url, "hash": secret_hash(url, asset.ssmachine_hash)}
+    )
     try:
-        with requests.post(SSMACHINE_JSON_DOMAIN, params=params, stream=True, verify=True, timeout=DEFAULT_REQUEST_TIMEOUT) as response:
+        with requests.post(
+            SSMACHINE_JSON_DOMAIN,
+            params=params,
+            stream=True,
+            verify=True,
+            timeout=DEFAULT_REQUEST_TIMEOUT,
+        ) as response:
             custom_error = response.headers.get(SSMACHINE_CUSTOM_HTTP_RESPONSE_HEADER)
             if custom_error is not None:
                 raise ActionFailure(f"Screenshot Machine Returned an error: {custom_error}")
@@ -167,14 +183,22 @@ def check_connectivity(asset):
                     soup = BeautifulSoup(response.text, "html.parser")
                     for element in soup(["script", "style", "footer", "nav"]):
                         element.extract()
-                    details = "\n".join(line.strip() for line in soup.text.split("\n") if line.strip())
+                    details = "\n".join(
+                        line.strip() for line in soup.text.split("\n") if line.strip()
+                    )
                 except Exception:
                     details = "Cannot parse error details"
-                raise ActionFailure(f"Status Code: {response.status_code}. Data from server:\n{details}\n")
+                raise ActionFailure(
+                    f"Status Code: {response.status_code}. Data from server:\n{details}\n"
+                )
             if not 200 <= response.status_code < 300:
-                raise ActionFailure(f"Call returned error, status_code: {response.status_code}, data: {response.text}")
+                raise ActionFailure(
+                    f"Call returned error, status_code: {response.status_code}, data: {response.text}"
+                )
             if "image" not in content_type:
-                raise ActionFailure(f"Response does not contain an image. status_code: {response.status_code}, data: {response.text}")
+                raise ActionFailure(
+                    f"Response does not contain an image. status_code: {response.status_code}, data: {response.text}"
+                )
             # Consume the streamed response as the legacy connectivity check did.
             _ = response.content
     except ActionFailure as error:
