@@ -14,4 +14,4 @@
 # and limitations under the License.
 # SOAR resolves custom views from the root package before importing the app hub.
 # Loading the hub here exposes the registered action modules to that lookup.
-from . import app
+from . import app as app
