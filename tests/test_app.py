@@ -1,4 +1,4 @@
-# File: test_app.py
+# This source file is test_app.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #

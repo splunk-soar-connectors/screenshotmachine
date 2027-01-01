@@ -1,4 +1,4 @@
-# File: get_screenshot.py
+# This source file is get_screenshot.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #
